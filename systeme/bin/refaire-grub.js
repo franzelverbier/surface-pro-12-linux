@@ -178,12 +178,15 @@ const garder = [
   // l'attente de 300 ms apparaisse dans la chronologie (pm_print_times). Le tactile marche
   // quand même après la veille ; la puce ELAN semble refuser le bus tant qu'on ne la touche pas.
   ['mainline-73rc7', 'ss3-rc7',
-   "SP12 — essai : 7.3-rc7 + état système SS3  (mesure au repos)",
+   "SP12 — essai : 7.3-rc7 + SS3 avec le bon PDC  (repos profond ?)",
    ["Le défaut rc7 avec sp12-el2-cam-pdc-ss3.dtb (= DTB du défaut + dts/etat-systeme-ss3.dtso).",
     "Allumée au repos, l'APSS s'endort enfin (apss monte) ; en veille, le firmware rend la main",
     "~14 000 fois/s et la veille coûte plus (1,40 W contre 1,10 W, §53). 18/10 : mesure du gain",
-    "allumé avec systeme/bin/sp12-mesure-repos.js, à comparer au défaut."],
-   corps => corps.map(l => l.startsWith('    devicetree ') ? '    devicetree /boot/sp12-el2-cam-pdc-ss3.dtb' : l)],
+    "allumé avec systeme/bin/sp12-mesure-repos.js, à comparer au défaut.",
+    "20/10 : DTB sp12-el2-cam-ss3-purwa.dtb (= DTB de juin d'origine + SS3) : premier essai de repos",
+    "profond avec un PDC correctement programmé (0013, sans x1e_quirk). Tous les essais d'avant",
+    "avaient le PDC en mode secondaire (avant le 04/10) ou avec le contournement X1E (04-20/10)."],
+   corps => corps.map(l => l.startsWith('    devicetree ') ? '    devicetree /boot/sp12-el2-cam-ss3-purwa.dtb' : l)],
 
   [null, null, '═══ SECOURS ═══'],
 
