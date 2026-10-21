@@ -2,7 +2,7 @@
 # resonde le port 1c08000 au lieu de laisser la machine sans Wi-Fi jusqu'au prochain
 # redémarrage. Voir systeme/bin/sp12-pcie-wifi.js. Trace : /data/sp12data/diag/pcie-wifi.jsonl
 [Unit]
-Description=SP12 - Rattrapage du port PCIe du Wi-Fi
+Description=SP12 - Relevé du port PCIe du Wi-Fi au démarrage (sans rattrapage)
 After=systemd-modules-load.service systemd-udevd.service
 Before=NetworkManager.service
 

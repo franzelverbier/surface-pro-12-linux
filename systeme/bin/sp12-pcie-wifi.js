@@ -13,6 +13,12 @@
 // pci-pwrctrl-pwrseq sont chargés : la sonde passe par le chemin normal.
 //
 // Chaque passage ajoute une ligne à JOURNAL, pour mesurer la fréquence de la panne.
+//
+// 21/10/2026 — RATTRAPAGE RETIRÉ : relevé seulement. Le 20/10 à 20:12, la panne s'est produite
+// et la nouvelle sonde (drivers_probe, à 33,63 s) a été suivie 0,18 s plus tard d'une « err fatal
+// notification received from TZ » sur l'ADSP et le CDSP, puis d'une réinitialisation complète
+// (PMIC : PS_HOLD, HARD_RESET). Resonder qcom-pcie à chaud après cet échec fait fauter la
+// TrustZone. Ne PAS réactiver ; la vraie correction est dans le pilote (réessayer avant d'abandonner).
 'use strict';
 const fs = require('fs');
 
@@ -21,7 +27,6 @@ const CARTE = '/sys/bus/pci/devices/0004:01:00.0';
 const LIE = `/sys/bus/platform/drivers/qcom-pcie/${PORT}`;
 const JOURNAL = '/data/sp12data/diag/pcie-wifi.jsonl';
 const ATTENTE_S = 30;   // la carte apparaît d'ordinaire vers 2,8 s
-const ESSAIS = 3;
 
 const existe = p => fs.existsSync(p);
 const dormir = s => new Promise(r => setTimeout(r, s * 1000));
@@ -46,18 +51,7 @@ const noter = o => {
     noter({ etat: 'absente-port-lie' });
     process.exit(1);
   }
-  console.log(`carte Wi-Fi absente, ${PORT} sans pilote (sonde PCIe échouée) : nouvelle sonde`);
-  for (let i = 1; i <= ESSAIS; i++) {
-    try { fs.writeFileSync('/sys/bus/platform/drivers_probe', PORT); }
-    catch (e) { console.log(`essai ${i} : écriture refusée (${e.message})`); }
-    for (let s = 0; s < 10 && !existe(CARTE); s++) await dormir(1);
-    if (existe(CARTE)) {
-      console.log(`carte Wi-Fi revenue à l'essai ${i}`);
-      noter({ etat: 'rattrapee', essai: i });
-      return;
-    }
-    console.log(`essai ${i} : toujours absente`);
-  }
-  noter({ etat: 'echec', essais: ESSAIS });
+  console.log(`carte Wi-Fi absente, ${PORT} sans pilote (sonde PCIe échouée) : relevé seulement, redémarrer`);
+  noter({ etat: 'absente-sonde-echouee' });
   process.exit(1);
 })();
