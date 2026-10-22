@@ -25,7 +25,8 @@
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 
-const SEUIL = 40;   // % : choix de FR le 06/10 — une nuit de 10 h à ~4 %/h doit tenir
+// SP12_GARDE_SEUIL (drop-in systemd) permet un essai réel sans attendre d'être sous 40 %.
+const SEUIL = Number(process.env.SP12_GARDE_SEUIL) || 40;   // % : choix de FR le 06/10
 const bat = Object.fromEntries(
   (() => { try { return fs.readFileSync('/sys/class/power_supply/qcom-battmgr-bat/uevent', 'utf8'); } catch { return ''; } })()
     .split('\n').filter(Boolean).map(l => l.replace('POWER_SUPPLY_', '').split('=')));
@@ -45,8 +46,14 @@ if (pct >= SEUIL) {
   process.exit(0);
 }
 console.log(`garde batterie : ${pct.toFixed(0)} % sur batterie, sous le seuil de ${SEUIL} % — extinction au lieu de la veille`);
+// 22/10/2026 : poweroff.target en replace-irreversibly est lui aussi refusé (« Transaction
+// for poweroff.target/start is destructive ») tant que la transaction de veille est en cours
+// (trois échecs le 19/10, 23 % → 17 %). On n'éteint donc plus DEPUIS la veille : on l'annule
+// (sortie 1) et on programme l'extinction 3 s plus tard, quand logind a clos l'opération
+// « suspend » (PowerDevil ne la redemande qu'après ~10 s).
 try {
-  execFileSync('/usr/bin/systemctl', ['start', 'poweroff.target', '--job-mode=replace-irreversibly', '--no-block']);
+  execFileSync('/usr/bin/systemd-run', ['--unit=sp12-garde-extinction', '--collect', '--on-active=3',
+    '--timer-property=AccuracySec=100ms', '/usr/bin/systemctl', 'poweroff', '--check-inhibitors=no']);
 } catch (e) {
   console.log(`échec de l'extinction (${e.message.split('\n')[0]}) — veille autorisée plutôt qu'une boucle de veilles avortées`);
   process.exit(0);
