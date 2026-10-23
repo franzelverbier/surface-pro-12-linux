@@ -1,0 +1,6 @@
+#!/bin/sh
+# SP12 — 23/10/2026 : provisoire. Avant chaque veille, lance la sonde qui cherche le processus
+# coincé dans FUSE (~/OneDrive) qui fait avorter le gel. Ne bloque jamais la veille.
+# Résultats : /data/sp12data/diag/gel-fuse.jsonl
+[ "$1" = pre ] && [ "$2" = suspend ] || exit 0
+/usr/bin/systemd-run --unit=sp12-sonde-gel-$$ --collect --quiet /usr/bin/node /usr/local/lib/sp12/sp12-sonde-gel.js 90 >/dev/null 2>&1 || true
