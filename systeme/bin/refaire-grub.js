@@ -82,14 +82,8 @@ const versSecours = corps => corps.map(l => {
   return l;
 });
 
-// Repos profond sous 7.3 (06/10) : le défaut, avec l'état système SS3 en plus.
-// 06/10 : essayé avec Image-7.3rc3-el2-rsc (correctif rpmh-rsc) : sans effet, X1E n'a pas
-// de CONTROL_TCS (§54 bis). Revenu à l'image du quotidien.
-const versReposProfond73 = corps => corps.map(l => {
-  if (l.startsWith('    devicetree ')) return '    devicetree /boot/sp12-el2-cam-pdc-ss3.dtb';
-  if (l.startsWith('    linux ')) return l.replace('/boot/Image-7.3rc3-el2-rsc ', '/boot/Image-7.3rc3-el2 ');
-  return l;
-});
+// 28/10 : versReposProfond73 (défaut 7.3 + DTB sp12-el2-cam-pdc-ss3.dtb) retirée avec les
+// entrées repos-profond et repos-profond-cx qui l'utilisaient.
 
 // 7.3-rc7 (17/10) : le défaut, avec seulement le noyau et l'initramfs changés. Pile
 // rebasée sur v7.3-rc7 : 0001 (revert QoS) et 0002 (handover q6v5_pas) sont en
@@ -156,37 +150,20 @@ const garder = [
     "redémarre au lieu de se rattacher et plante une fois (charger_process) ;",
     "ALSA joue, WirePlumber ne relie pas les flux. Pas de KVM."]],
 
-  ['mainline-73-el2-juin', 'repos-profond',
-   "SP12 — essai : 7.3 + état système SS3  (repos profond)",
-   ["Le défaut 7.3 avec sp12-el2-cam-pdc-ss3.dtb = sp12-el2-cam-pdc.dtb + dts/etat-systeme-ss3.dtso.",
-    "Sous -nft (01-02/10) le firmware rendait la main aussitôt en EL2 ; il manquait la série",
-    "PDC (§48 ter), que le 7.3 a, et dont le passage direct marche depuis le DTB PDC du 04/10."],
-   versReposProfond73],
-
-  ['mainline-73-el2-juin', 'repos-profond-cx',
-   "SP12 — essai : 7.3 + SS3 sans pd_ignore_unused  (repos profond)",
-   ["Comme repos-profond, sans pd_ignore_unused (clk_ignore_unused gardé : le damier vient",
-    "des horloges, §47 quater ; essai sans les deux le 06/10 : damier). Trois GDSC sans",
-    "consommateur restent allumés à vie avec pd_ignore_unused (usb_2_phy, usb3_mp_ss0/ss1_phy) :",
-    "le genpd ne les éteint pas en veille, et ils tiennent CX. En 7.3, le genpd garde les",
-    "domaines allumés jusqu'au sync_state de leur fournisseur, puis éteint les inutilisés."],
-   corps => versReposProfond73(corps).map(l => l.startsWith('    linux ')
-     ? l.replace(' pd_ignore_unused', '') : l)],
-
+  // 28/10 : entrées repos-profond et repos-profond-cx retirées (7.3-rc3 + SS3, avec et sans
+  // pd_ignore_unused ; DTB sp12-el2-cam-pdc-ss3.dtb laissé dans /boot). Même conclusion que
+  // ss3-rc7 ci-dessous, qui avait en plus le bon PDC : SS3 est une impasse avec ce firmware.
+  //
   // 19/10 : entrée tactile-rc7 retirée. Le délai de 300 ms (dts/tactile-delai-elan.dtso) n'a
   // rien changé : la reprise du tactile prend ~60 ms et échoue toujours en ENXIO, sans que
   // l'attente de 300 ms apparaisse dans la chronologie (pm_print_times). Le tactile marche
   // quand même après la veille ; la puce ELAN semble refuser le bus tant qu'on ne la touche pas.
-  ['mainline-73rc7', 'ss3-rc7',
-   "SP12 — essai : 7.3-rc7 + SS3 avec le bon PDC  (repos profond ?)",
-   ["Le défaut rc7 avec sp12-el2-cam-pdc-ss3.dtb (= DTB du défaut + dts/etat-systeme-ss3.dtso).",
-    "Allumée au repos, l'APSS s'endort enfin (apss monte) ; en veille, le firmware rend la main",
-    "~14 000 fois/s et la veille coûte plus (1,40 W contre 1,10 W, §53). 18/10 : mesure du gain",
-    "allumé avec systeme/bin/sp12-mesure-repos.js, à comparer au défaut.",
-    "20/10 : DTB sp12-el2-cam-ss3-purwa.dtb (= DTB de juin d'origine + SS3) : premier essai de repos",
-    "profond avec un PDC correctement programmé (0013, sans x1e_quirk). Tous les essais d'avant",
-    "avaient le PDC en mode secondaire (avant le 04/10) ou avec le contournement X1E (04-20/10)."],
-   corps => corps.map(l => l.startsWith('    devicetree ') ? '    devicetree /boot/sp12-el2-cam-ss3-purwa.dtb' : l)],
+  //
+  // 28/10 : entrée ss3-rc7 retirée (DTB sp12-el2-cam-ss3-purwa.dtb laissé dans /boot). Nuit du
+  // 23 au 24/10, avec le PDC Purwa correctement programmé : 11 h 30 de veille à 2,04 W
+  // (6,2 %/h, contre 1,12 W pour le défaut), cxsd/aosd/ddr restés à 0 (jamais de repos
+  // profond), 3 blocages RCU pendant la veille (minuteries non servies ~21 s), batterie vide
+  // au réveil et coupure UVLO par le PMIC. SS3 est une impasse avec ce firmware.
 
   [null, null, '═══ SECOURS ═══'],
 

@@ -1,8 +1,8 @@
-# SP12 — 06/10/2026 : sous 40 % sur batterie, éteindre au lieu de mettre en veille.
+# SP12 — 06/10/2026 : sous 50 % sur batterie (40 % avant le 28/10), éteindre au lieu de mettre en veille.
 # Exigé par systemd-suspend.service (drop-in sp12-garde-batterie.conf) : s'il sort en
 # échec, la veille est annulée. Voir systeme/bin/sp12-garde-batterie.js.
 [Unit]
-Description=SP12 - Garde de batterie avant la veille (sous 40 % : extinction)
+Description=SP12 - Garde de batterie avant la veille (sous 50 % : extinction)
 DefaultDependencies=no
 Before=systemd-suspend.service
 

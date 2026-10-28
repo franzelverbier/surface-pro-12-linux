@@ -20,13 +20,16 @@
 // Si l'extinction ne peut pas être demandée, on laisse dormir : une veille coûte ~3 %/h,
 // une boucle de veilles avortées quatre fois plus.
 //
+// 28/10/2026 : seuil relevé de 40 à 50 %. Rien ne surveille la batterie PENDANT la veille : la
+// décision prise au coucher doit couvrir une nuit entière (11 h 30 à 1,12 W ≈ 39 %).
+//
 // SP12_GARDE_ESSAI=1 : annule la veille sans éteindre (pour vérifier le mécanisme).
 'use strict';
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 
 // SP12_GARDE_SEUIL (drop-in systemd) permet un essai réel sans attendre d'être sous 40 %.
-const SEUIL = Number(process.env.SP12_GARDE_SEUIL) || 40;   // % : choix de FR le 06/10
+const SEUIL = Number(process.env.SP12_GARDE_SEUIL) || 50;   // % : 40 choisi par FR le 06/10, 50 depuis le 28/10
 const bat = Object.fromEntries(
   (() => { try { return fs.readFileSync('/sys/class/power_supply/qcom-battmgr-bat/uevent', 'utf8'); } catch { return ''; } })()
     .split('\n').filter(Boolean).map(l => l.replace('POWER_SUPPLY_', '').split('=')));
