@@ -1,0 +1,13 @@
+# SP12 — 28/10/2026 : reconstruit box64-git avec makepkg (Shelly n'y arrive pas), au plus
+# une fois par semaine et seulement si l'amont a bougé. Voir systeme/bin/sp12-maj-box64.js.
+[Unit]
+Description=SP12 - Mise à jour de box64-git (makepkg, hors Shelly)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/node /usr/local/lib/sp12/sp12-maj-box64.js
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=2h
