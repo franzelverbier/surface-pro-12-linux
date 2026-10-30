@@ -1,7 +1,8 @@
 # Le PHY PCIe échoue un démarrage sur huit, et il n'y a aucun rattrapage
 
-> État au 2026-09-14 : **diagnostic en place, correctif amont rétroporté (`patches/0011`),
-> effet à mesurer sur des semaines.** Voir la section finale.
+> État au 2026-10-30 : **rattrapage dans le pilote (`patches/7.3/0014`), à mesurer.** Historique :
+> 2026-09-14, diagnostic en place, correctif amont rétroporté (`patches/0011`),
+> effet à mesurer sur des semaines. Voir les sections finales.
 
 ## Le symptôme
 
@@ -165,3 +166,27 @@ ailleurs. Base de comparaison : 16 échecs sur 135 démarrages.
   au lieu de croire le bootloader. Correctif défendable en amont si le diagnostic confirme.
 - Allonger les 10 ms : probablement faux. Si le PHY n'a jamais été démarré, aucune attente
   ne le fera répondre.
+
+## 30/10/2026 — sous 7.3 : rattrapage dans le pilote (`patches/7.3/0014`)
+
+Le correctif `910b828b22b7` est en mainline depuis 7.3-rc1, et pourtant la panne demeure : 2 sur
+21 démarrages rc7 journalisés (20/10 20:12, 29/10 12:22). La signature est la même les deux
+fois. La panne arrive à la 2e ou 3e passe de sonde de `qcom-pcie`, juste après `Run /init` (le
+module est dans l'initramfs). Un démarrage sain fait 5 à 8 passes, toutes renvoyées à plus tard
+par `pci_pwrctrl_create_devices` *après* l'allumage du PHY, qui réussit à chaque fois.
+
+Écartés par les données : extinction ou redémarrage (une panne de chaque : KPDPWR_N le 20/10,
+HARD_RESET le 29/10), heure de départ du noyau, sonde UFS intercalée (vue aussi dans des
+démarrages sains). ⚠️ Avant `/init`, les horodatages kmsg sont tassés : il faut comparer
+l'ordre des lignes, pas les temps.
+
+Piste non prouvée : les PHY PCIe4 et UFS partagent `vreg_l3i_0p8` (vdda-phy) et
+`vreg_l3e_1p2` (vdda-pll), en LPM+HPM avec `regulator-allow-set-load`. Le PHY UFS déclare
+188 et 18 mA, le PHY PCIe 0 mA : selon l'état de l'UFS, le LDO peut être en LPM (`idle`)
+pendant l'initialisation PCIe (l3e vu en `idle`, Wi-Fi actif, le 30/10).
+
+Remède, la « piste non explorée » ci-dessus : sur expiration, deux réinitialisations
+complètes, puis `-EPROBE_DEFER`. Les nouvelles lignes du journal disent ce qui s'est passé :
+`full PHY re-initialization, attempt n/2`, `PHY up after full re-initialization` (rattrapé) ou
+`PHY still not ready, deferring probe` (renvoyé au cœur du noyau). Le message d'expiration
+porte désormais `skip_init=`.

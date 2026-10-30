@@ -67,3 +67,16 @@ Effet mesuré : le capteur du couvercle (TLMM 2) ne levait d'interruption qu'à 
 jamais à la fermeture, donc SW_LID ne changeait jamais et rabattre le cache ne mettait pas en
 veille. Avec 0013 : « Lid closed », veille, réveil à l'ouverture ; tactile calme (0 IRQ/s).
 L'ancien overlay `dts/pdc-x1e80100.dtso` n'est plus utilisé par le défaut.
+
+## 0014 — PHY PCIe : réessayer, puis renvoyer à plus tard (30/10/2026)
+
+`0014` = `91d7d712f0` sur `cameras-73-rc7`. Correctif local, cause non établie. Quand le statut
+du PHY PCIe4 (Wi-Fi) n'arrive pas, le pilote fait jusqu'à deux réinitialisations complètes
+(BCR + no-csr, séquence entière au lieu de l'état laissé par l'UEFI). Si le PHY ne répond
+toujours pas, il rend `-EPROBE_DEFER` au lieu de `-ETIMEDOUT`, pour que le noyau resonde plus tard.
+Seul le **module** `phy-qcom-qmp-pcie.ko` change (`CONFIG_PHY_QCOM_QMP_PCIE=m`), mais il est
+**dans l'initramfs** : `make -j3 LOCALVERSION= modules` (30 s ; `M=` est à proscrire, il
+perd `intree: Y`), `strip --strip-debug`, pose dans `/lib/modules`, `depmod`, puis
+`mkinitcpio -k 7.3.0-rc7-mainline -g /boot/initramfs-7.3rc7.img`. Méthode vérifiée d'abord :
+le module non modifié ressort identique à l'octet à l'installé. Sauvegardes
+`*.avant-reprise-phy-20261030` (module et initramfs). Voir `systeme/PCIE-PHY-INTERMITTENT.md`.
