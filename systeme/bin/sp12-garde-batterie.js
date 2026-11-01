@@ -54,10 +54,20 @@ console.log(`garde batterie : ${pct.toFixed(0)} % sur batterie, sous le seuil de
 // (trois échecs le 19/10, 23 % → 17 %). On n'éteint donc plus DEPUIS la veille : on l'annule
 // (sortie 1) et on programme l'extinction 3 s plus tard, quand logind a clos l'opération
 // « suspend » (PowerDevil ne la redemande qu'après ~10 s).
+//
+// 28/10/2026 : bouton puis cache fermé à une seconde d'écart → deux veilles. La seconde garde
+// ne pouvait pas reprogrammer (« sp12-garde-extinction.timer was already loaded ») et laissait
+// dormir ; l'extinction, arrivant pendant cette veille, était refusée : endormie à 22 %.
+// Une extinction déjà programmée annule donc toute nouvelle veille, et l'extinction se
+// relance si une veille est encore en cours à son heure.
+const dejaProgrammee = () => { try { execFileSync('/usr/bin/systemctl', ['is-active', '--quiet', 'sp12-garde-extinction.timer']); return true; } catch { return false; } };
+if (dejaProgrammee()) { console.log('garde batterie : extinction déjà programmée — veille annulée'); process.exit(1); }
 try {
   execFileSync('/usr/bin/systemd-run', ['--unit=sp12-garde-extinction', '--collect', '--on-active=3',
-    '--timer-property=AccuracySec=100ms', '/usr/bin/systemctl', 'poweroff', '--check-inhibitors=no']);
+    '--timer-property=AccuracySec=100ms', '--property=Restart=on-failure', '--property=RestartSec=2',
+    '/usr/bin/systemctl', 'poweroff', '--check-inhibitors=no']);
 } catch (e) {
+  if (dejaProgrammee()) { console.log('garde batterie : extinction déjà programmée — veille annulée'); process.exit(1); }
   console.log(`échec de l'extinction (${e.message.split('\n')[0]}) — veille autorisée plutôt qu'une boucle de veilles avortées`);
   process.exit(0);
 }
