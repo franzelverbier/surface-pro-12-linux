@@ -1,0 +1,60 @@
+From 9aa47ececff887276058b6645df72828c0a3ece5 Mon Sep 17 00:00:00 2001
+From: franzelverbier <info@humanlearning.ch>
+Date: Sun, 1 Nov 2026 09:45:15 +0100
+Subject: [PATCH 15/15] Revert "arm64: dts: qcom: sp12: number CSI receiver
+ lanes from zero"
+
+This reverts commit da9638a7e0. On v7.4 the CSI2 PHY driver and camss in PHY API
+mode number data-lanes from 1 (ba5752445d "media: qcom: camss: Use data-lanes
+starting at 1 for new CSIPHY mode"), so the zero-based numbering is now wrong.
+The DTB actually booted is derived from the June DTB by dts/faire-dtb-74.js in
+the SP12 repository, which applies the same renumbering.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/qcom/x1p42100-microsoft-sp12in.dts | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/x1p42100-microsoft-sp12in.dts b/arch/arm64/boot/dts/qcom/x1p42100-microsoft-sp12in.dts
+index 3611fd4e40..c74645e6e4 100644
+--- a/arch/arm64/boot/dts/qcom/x1p42100-microsoft-sp12in.dts
++++ b/arch/arm64/boot/dts/qcom/x1p42100-microsoft-sp12in.dts
+@@ -856,7 +856,7 @@ ports {
+ 		port@0 {
+ 			camss_csiphy0_inep: endpoint@0 {
+ 				reg = <0>;
+-				data-lanes = <0 1 2 3>;  /* recepteur : numerotation a partir de 0 */
++				data-lanes = <1 2 3 4>;
+ 				remote-endpoint = <&csiphy0_out_ep>;
+ 			};
+ 		};
+@@ -864,7 +864,7 @@ camss_csiphy0_inep: endpoint@0 {
+ 		port@1 {
+ 			camss_csiphy4_inep: endpoint@0 {
+ 				reg = <0>;
+-				data-lanes = <0 1>;  /* recepteur : numerotation a partir de 0 */
++				data-lanes = <1 2>;
+ 				remote-endpoint = <&csiphy4_out_ep>;
+ 			};
+ 		};
+@@ -989,7 +989,7 @@ port@0 {
+ 			csiphy0_in_ep: endpoint {
+ 				bus-type = <MEDIA_BUS_TYPE_CSI2_DPHY>;
+ 				clock-lanes = <0>;
+-				data-lanes = <0 1 2 3>;  /* recepteur : numerotation a partir de 0 */
++				data-lanes = <1 2 3 4>;
+ 				remote-endpoint = <&ov13858_ep>;
+ 			};
+ 		};
+@@ -1020,7 +1020,7 @@ port@0 {
+ 			csiphy4_in_ep0: endpoint {
+ 				bus-type = <MEDIA_BUS_TYPE_CSI2_DPHY>;
+ 				clock-lanes = <0>;
+-				data-lanes = <0 1>;  /* recepteur : numerotation a partir de 0 */
++				data-lanes = <1 2>;
+ 				remote-endpoint = <&ov02c10_ep>;
+ 			};
+ 
+-- 
+2.56.0
+

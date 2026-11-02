@@ -1,0 +1,115 @@
+From e3c83eb98f8d5608336f7f31e68b233da071a3c8 Mon Sep 17 00:00:00 2001
+From: franzelverbier <info@humanlearning.ch>
+Date: Fri, 30 Oct 2026 17:38:39 +0100
+Subject: [PATCH 14/15] phy: qcom: qmp-pcie: retry a PHY that does not come up,
+ then defer
+
+On the Surface Pro 12 (X1P42100), about one boot in ten the PCIe4 PHY
+status never comes up during an early host controller probe pass:
+
+  qcom-qmp-pcie-phy 1c0e000.phy: phy initialization timed-out
+  phy phy-1c0e000.phy.0: phy poweron failed --> -110
+  qcom-pcie 1c08000.pci: probe with driver qcom-pcie failed with error -110
+
+-ETIMEDOUT is final for the probe, so the WCN7850 Wi-Fi card stays
+absent until the next reboot, and a later manual rebind from user space
+resets the SoC. On good boots the same controller is probed 5 to 8 times
+(it defers on pwrctrl) and the PHY comes up every time.
+
+On timeout, put the PHY through a full BCR + no-csr reset and program
+the whole init sequence instead of trusting the bootloader state
+(skip_init), up to twice. If it still does not come up, return
+-EPROBE_DEFER so that the driver core retries the host probe later.
+
+Local workaround, the root cause is not known (the PCIe4 and UFS PHYs
+share vreg_l3i_0p8 and vreg_l3e_1p2, which allow LPM, and only the UFS
+PHY declares a load).
+
+Assisted-by: LLM
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+(cherry picked from commit 91d7d712f0d99a6b0295de90f5d775006454ca49)
+---
+ drivers/phy/qualcomm/phy-qcom-qmp-pcie.c | 53 +++++++++++++++++++++++-
+ 1 file changed, 51 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/phy/qualcomm/phy-qcom-qmp-pcie.c b/drivers/phy/qualcomm/phy-qcom-qmp-pcie.c
+index 9cfabf474f..64d2e0ddf3 100644
+--- a/drivers/phy/qualcomm/phy-qcom-qmp-pcie.c
++++ b/drivers/phy/qualcomm/phy-qcom-qmp-pcie.c
+@@ -5807,7 +5807,7 @@ static int qmp_pcie_exit(struct phy *phy)
+ 	return 0;
+ }
+ 
+-static int qmp_pcie_power_on(struct phy *phy)
++static int qmp_pcie_power_on_once(struct phy *phy)
+ {
+ 	struct qmp_pcie *qmp = phy_get_drvdata(phy);
+ 	const struct qmp_phy_cfg *cfg = qmp->cfg;
+@@ -5869,7 +5869,8 @@ static int qmp_pcie_power_on(struct phy *phy)
+ 	ret = readl_poll_timeout(status, val, !(val & mask), 200,
+ 				 PHY_INIT_COMPLETE_TIMEOUT);
+ 	if (ret) {
+-		dev_err(qmp->dev, "phy initialization timed-out\n");
++		dev_err(qmp->dev, "phy initialization timed-out (skip_init=%d)\n",
++			qmp->skip_init);
+ 		goto err_disable_pipe_clk;
+ 	}
+ 
+@@ -5881,6 +5882,54 @@ static int qmp_pcie_power_on(struct phy *phy)
+ 	return ret;
+ }
+ 
++#define QMP_PCIE_POWER_ON_RETRIES	2
++
++/*
++ * The PHY status occasionally never comes up during early boot (about one boot
++ * in ten on the Surface Pro 12, X1P42100), usually right after the bootloader
++ * state was reused through skip_init. A -ETIMEDOUT is final for the host
++ * controller probe, leaving the endpoint absent until the next reboot. Instead,
++ * put the PHY through a full BCR + no-csr reset and program the whole init
++ * sequence again. If it still does not come up, defer the probe so that the
++ * driver core retries later, as it already does on every other boot.
++ */
++static void qmp_pcie_full_reset(struct qmp_pcie *qmp)
++{
++	const struct qmp_phy_cfg *cfg = qmp->cfg;
++
++	reset_control_bulk_assert(cfg->num_resets, qmp->resets);
++	reset_control_assert(qmp->nocsr_reset);
++	usleep_range(200, 300);
++	reset_control_bulk_deassert(cfg->num_resets, qmp->resets);
++
++	qmp->skip_init = false;
++}
++
++static int qmp_pcie_power_on(struct phy *phy)
++{
++	struct qmp_pcie *qmp = phy_get_drvdata(phy);
++	int ret, i;
++
++	ret = qmp_pcie_power_on_once(phy);
++	for (i = 1; ret == -ETIMEDOUT && i <= QMP_PCIE_POWER_ON_RETRIES; i++) {
++		if (!qmp->cfg->tbls.serdes_num)
++			break;
++		dev_warn(qmp->dev, "full PHY re-initialization, attempt %d/%d\n",
++			 i, QMP_PCIE_POWER_ON_RETRIES);
++		qmp_pcie_full_reset(qmp);
++		ret = qmp_pcie_power_on_once(phy);
++	}
++
++	if (ret == -ETIMEDOUT) {
++		dev_warn(qmp->dev, "PHY still not ready, deferring probe\n");
++		ret = -EPROBE_DEFER;
++	} else if (!ret && i > 1) {
++		dev_info(qmp->dev, "PHY up after full re-initialization\n");
++	}
++
++	return ret;
++}
++
+ static int qmp_pcie_power_off(struct phy *phy)
+ {
+ 	struct qmp_pcie *qmp = phy_get_drvdata(phy);
+-- 
+2.56.0
+

@@ -98,6 +98,18 @@ const vers73rc7 = corps => corps.map(l => {
   return l;
 });
 
+// 7.4-rc1 (01/11) : même ligne de commande que le défaut rc7. Pile reportée sur 7.4
+// (branche sp12-74 de /data/linux-7.3, arbre de travail /data/linux-7.4) : 0012 et
+// 0013 sortent (en amont), camss réduit aux ressources X1P42100 sur l'API PHY amont.
+// DTB sp12-el2-cam-74.dtb = DTB de juin + alimentations QREF + data-lanes à partir
+// de 1 (dts/faire-dtb-74.js).
+const vers74rc1 = corps => corps.map(l => {
+  if (l.startsWith('    devicetree ')) return '    devicetree /boot/sp12-el2-cam-74.dtb';
+  if (l.startsWith('    initrd ')) return '    initrd /boot/initramfs-7.4rc1.img';
+  if (l.startsWith('    linux ')) return l.replace('/boot/Image-7.3rc7-el2 ', '/boot/Image-7.4rc1-el2 ');
+  return l;
+});
+
 // --- ce qu'on garde, dans l'ordre d'affichage voulu -------------------------
 // ['motif de titre' | null, id, titre, [commentaires], transform?]
 // Un motif null introduit un séparateur de groupe.
@@ -135,6 +147,14 @@ const garder = [
     "chose cloche avec les caméras ; n'a pas bougé d'un octet depuis le 11/09."]],
 
   [null, null, '═══ ESSAIS ═══'],
+
+  ['mainline-73rc7', 'essai-74rc1',
+   "SP12 — essai : 7.4-rc1 en EL2  (Wi-Fi par QREF ? caméras sur l'API PHY ?)",
+   ["Pile du défaut reportée sur 7.4-rc1, DTB de juin + QREF + voies CSI à partir de 1.",
+    "À vérifier : Wi-Fi, son, batterie, KVM, les deux caméras, veille. Modules dans",
+    "/lib/modules/7.4.0-rc1-mainline : n'écrase rien du défaut. Écran noir : maintenir",
+    "le bouton marche, le défaut (entrée 1) démarre ensuite."],
+   vers74rc1],
 
   ['mainline-73-dsp', 'mainline-73-el2',
    "SP12 — essai : mainline 7.3 en EL2  (KVM ? son ? retour auto 10 min)",
