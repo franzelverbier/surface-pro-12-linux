@@ -1,6 +1,6 @@
-From bcf190819595e6aa49b5de40317c2a74e59695b6 Mon Sep 17 00:00:00 2001
+From eb48cc0b69f8d5d04f90682091dd2ba3186ed4ae Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Fran=C3=A7ois=20Roux?= <info@humanlearning.ch>
-Date: Fri, 9 Oct 2026 10:23:19 +0200
+Date: Mon, 2 Nov 2026 11:05:28 +0100
 Subject: [PATCH v3] ipa: libipa: camera_sensor_helper: add ov02c10
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -40,35 +40,16 @@ X1P42100) driven by the qcom CAMSS pipeline.  Before the change the IPA
 reported "Exposure 4-2320, gain 16-248 (1)"; after it reports
 "Exposure 4-2320, gain 1-15.5 (0.145)".
 
+Acked-by: Barnabás Pőcze <barnabas.pocze@ideasonboard.com>
 Tested-by: Birk Skyum <birk.skyum@pm.me>
+Tested-by: Christian Cortner <ccortner@gmail.com>
 Signed-off-by: François Roux <info@humanlearning.ch>
 ---
-Changes in v3:
-- Keep the motivation paragraph, as Laurent asked.
-- Gain model: add Birk's measurement on a Lenovo Yoga Slim 7x, which
-  shows the code / 16 scale is linear over the whole range, since no
-  datasheet is available to us.
-- Black level: name the sensors that share the 0x40 target at 10 bits
-  instead of "the other OmniVision sensors", which was wrong (ov4689,
-  ov5640 and ov5693 differ).
-- Add Birk's Tested-by.
-
-Changes in v2:
-- Take the black level from the BLC target the driver programs
-  (0x4002/0x4003), as suggested by Barnabás, and keep the dark-frame
-  measurement only as confirmation (target 0x40 -> 0x80 moves the
-  pedestal by exactly 64 LSB).
-- AGC does run without the helper, just poorly: reword the commit
-  message accordingly.
-- Rebased on master: the helper now sits between ov01a10 and ov08d10.
-
-The same values were posted earlier by Martin Neiva de Carvalho as patch
-1/5 of "softisp: Five fixes found on a camera with no hardware ISP".
  src/ipa/libipa/camera_sensor_helper.cpp | 12 ++++++++++++
  1 file changed, 12 insertions(+)
 
 diff --git a/src/ipa/libipa/camera_sensor_helper.cpp b/src/ipa/libipa/camera_sensor_helper.cpp
-index 359040e..72f974e 100644
+index 359040ec..72f974ee 100644
 --- a/src/ipa/libipa/camera_sensor_helper.cpp
 +++ b/src/ipa/libipa/camera_sensor_helper.cpp
 @@ -713,6 +713,18 @@ public:
@@ -91,7 +72,7 @@ index 359040e..72f974e 100644
  {
  public:
 
-base-commit: 8103c3f29fba61dbd1d3bbf1a099280c5f3217e3
+base-commit: df8e348d64b4932a0676256ed24f0da3ee9438bc
 -- 
 2.56.0
 

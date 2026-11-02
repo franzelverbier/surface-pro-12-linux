@@ -55,3 +55,18 @@ Message-ID : `<20261009082519.348785-1-info@humanlearning.ch>`. Serveur : `250`.
 
 ## v3 — BROUILLON (20/10/2026), pas envoyée
 Réponses du 19/10 : Birk Skyum (Yoga Slim 7x, même capteur) mesure le gain linéaire en code/16 à 1,5 % près et donne son Tested-by ; Laurent Pinchart veut **garder** le paragraphe de motivation, trouve « louche » le décalage <<4 du pilote noyau (« quelqu'un avec la doc ? »), et relève que « comme les autres OmniVision de ce fichier » est faux (ov4689, ov5640, ov5693 ont d'autres niveaux de noir). Brouillon v3 qui répond aux trois points : `v3-0001-…BROUILLON.patch`. À rebaser sur master au moment de l'envoi groupé, en réponse au message de Laurent.
+
+**02/11/2026 :** le brouillon v3 reçoit l'`Acked-by` de Barnabás (donné sur la v2, code
+inchangé) et le `Tested-by` de Christian Cortner (Asus Zenbook A16, Snapdragon X2 ; 31/10,
+AGC stable en 10 trames au lieu de > 120). ⚠️ Ce message-là est arrivé **hors liste**
+(à FR, Barnabás en copie seulement). Toujours pas envoyée : attend l'accord de FR, puis
+rebase sur master et `--in-reply-to=20261019154904.GC5830@killaraus.ideasonboard.com`.
+
+## v3 — ENVOYÉE le 2026-11-02 à 11:05 CET
+
+Accord de FR le 02/11. Rebasée sans conflit sur master `df8e348d` (libcamera v0.8.0, 01/11),
+`checkstyle` sans écart (seul « Missing reuse »). Envoyée à libcamera-devel, Barnabás en
+copie, `--suppress-cc=all`, en réponse au message de Laurent
+`<20261019154904.GC5830@killaraus.ideasonboard.com>`.
+Message-ID : `<20261102100533.30106-1-info@humanlearning.ch>`. Serveur : `250`.
+Fichier : [`v3-0001-ipa-libipa-camera_sensor_helper-add-ov02c10.patch`](v3-0001-ipa-libipa-camera_sensor_helper-add-ov02c10.patch).
