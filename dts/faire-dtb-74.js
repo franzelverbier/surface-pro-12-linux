@@ -69,7 +69,8 @@ const copier = (de, vers) => {
   }
   for (const enfant of liste(de, '-l')) copier(`${de}/${enfant}`, `${vers}/${enfant}`);
 };
-for (const phy of process.env.PHY_SOC === '1' ? PHY : []) {
+const DEPLACER = process.env.PHY_SOC === '1' ? PHY : [];
+for (const phy of DEPLACER) {
   if (liste('/soc@0', '-l').includes(phy)) throw new Error(`/soc@0/${phy} existe déjà`);
   copier(`${ISP}/${phy}`, `/soc@0/${phy}`);
   fdtput('-r', SORTIE, `${ISP}/${phy}`);
@@ -77,9 +78,9 @@ for (const phy of process.env.PHY_SOC === '1' ? PHY : []) {
 let etiquettes = 0;
 for (const etiquette of liste('/__symbols__', '-p')) {
   const chemin = fdtget('-t', 's', SORTIE, '/__symbols__', etiquette);
-  const phy = PHY.find(x => chemin === `${ISP}/${x}` || chemin.startsWith(`${ISP}/${x}/`));
+  const phy = DEPLACER.find(x => chemin === `${ISP}/${x}` || chemin.startsWith(`${ISP}/${x}/`));
   if (!phy) continue;
   fdtput('-t', 's', SORTIE, '/__symbols__', etiquette, chemin.replace(`${ISP}/`, '/soc@0/'));
   etiquettes++;
 }
-console.log(`${SORTIE} : ${Object.keys(QREF).length} alimentations QREF, ${Object.keys(VOIES).length} data-lanes renumérotés, ${PHY.length} PHY remontés sous soc@0 (${etiquettes} étiquettes)`);
+console.log(`${SORTIE} : ${Object.keys(QREF).length} alimentations QREF, ${Object.keys(VOIES).length} data-lanes renumérotés, ${DEPLACER.length} PHY remontés sous soc@0 (${etiquettes} étiquettes)`);
