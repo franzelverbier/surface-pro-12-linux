@@ -1,6 +1,6 @@
 # Pile 7.4 du SP12 — ordre d'application
 
-Sur `v7.4-rc1` (6628e7d4c6, 01/11/2026), `0001-0015` dans l'ordre (`git am`).
+Sur `v7.4-rc1` (6628e7d4c6, 01/11/2026), `0001-0016` dans l'ordre (`git am`).
 Arbre de travail : `/data/linux-7.4` (worktree de `/data/linux-7.3`, branche `sp12-74`).
 
 Préparée sur linus/master `cbbddb6b08` (31/10) pendant la fenêtre de fusion, puis
@@ -18,6 +18,13 @@ de la fin de fenêtre ne touchent aucun fichier de la pile.
 | `0014` qmp-pcie : réessai puis report | 7.3 `0014` | voir `systeme/PCIE-PHY-INTERMITTENT.md` |
 | `0015` revert `0003` | nouveau | camss en mode PHY numérote les voies à partir de 1 |
 | ~~`0016`~~ camss : peupler les PHY CSI2 | retiré le 02/11 | voir ci-dessous |
+
+**⚠️ 02/11, 18 h 30 — ÉCHEC, 0016 RÉTABLI.** Le DTB à PHY sous `soc@0` donne un **écran noir
+juste après le bandeau de slbounce**, deux fois de suite, sans rien au journal ni dans
+ramoops (en-têtes FDT sains). Retour arrière : DTB à PHY enfants + module avec 0016
+réinstallés ; DTB fautif gardé en `/boot/sp12-el2-cam-74.dtb.phy-soc-ecran-noir-20261102`.
+L'étape 3 de `faire-dtb-74.js` est donc à NE PAS utiliser tant que la cause n'est pas connue,
+et la pile installée reste `0001-0016`. Ce qui suit décrit la tentative.
 
 **0016 — retiré le 02/11, remplacé par une correction du DTB.** Au premier démarrage
 7.4-rc1, aucune caméra (« csiphy 0 init fail » en boucle) : dans le DTB de juin, les PHY CSI2

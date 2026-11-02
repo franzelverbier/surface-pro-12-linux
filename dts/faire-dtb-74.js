@@ -10,7 +10,8 @@
 //      PCIe intermittente, voir systeme/PCIE-PHY-INTERMITTENT.md).
 //   2. Caméras : le pilote phy-qcom-mipi-csi2 et camss en mode PHY (7.4) numérotent les voies
 //      data-lanes à partir de 1 ; le DTB de juin les numérotait à partir de 0.
-//   3. PHY CSI2 (02/11) : le DTB de juin les plaçait en nœuds ENFANTS de camss (ancienne version
+//   3. ⚠️ ÉCHEC 02/11 : ce DTB donne un écran noir après slbounce (2 essais), étape désactivée
+//      (PHY_SOC=1 pour la réactiver). PHY CSI2 : le DTB de juin les plaçait en nœuds ENFANTS de camss (ancienne version
 //      de la série de B. O'Donoghue, qui peuplait ces enfants). Le binding amont 7.4 interdit ces
 //      enfants (qcom,x1e80100-camss.yaml : additionalProperties: false) et décrit le PHY comme un
 //      nœud autonome : on les remonte sous soc@0, où le simple-bus les peuple. camss a « ranges; »
@@ -68,7 +69,7 @@ const copier = (de, vers) => {
   }
   for (const enfant of liste(de, '-l')) copier(`${de}/${enfant}`, `${vers}/${enfant}`);
 };
-for (const phy of PHY) {
+for (const phy of process.env.PHY_SOC === '1' ? PHY : []) {
   if (liste('/soc@0', '-l').includes(phy)) throw new Error(`/soc@0/${phy} existe déjà`);
   copier(`${ISP}/${phy}`, `/soc@0/${phy}`);
   fdtput('-r', SORTIE, `${ISP}/${phy}`);

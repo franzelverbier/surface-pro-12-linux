@@ -1,0 +1,54 @@
+From c42d9031857a1b9c1cadfa68c47aba6b5e44e71b Mon Sep 17 00:00:00 2001
+From: franzelverbier <info@humanlearning.ch>
+Date: Mon, 2 Nov 2026 09:36:56 +0100
+Subject: [PATCH] media: qcom: camss: populate the CSI2 PHY child nodes
+
+With the PHY API, the CSI2 PHYs are child nodes of the CAMSS node, but
+nothing creates their platform devices: devm_phy_get_by_of_node() never
+finds a provider and CAMSS defers forever ("csiphy 0 init fail").
+Populate the children at probe, and load the PHY driver first so that
+the populated PHYs bind before they are looked up; otherwise a deferral
+depopulates them before the PHY module is loaded and nothing retriggers
+the probe.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ drivers/media/platform/qcom/camss/camss.c | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
+index 37aa1c08e0..8def618380 100644
+--- a/drivers/media/platform/qcom/camss/camss.c
++++ b/drivers/media/platform/qcom/camss/camss.c
+@@ -16,6 +16,7 @@
+ #include <linux/of.h>
+ #include <linux/of_device.h>
+ #include <linux/of_graph.h>
++#include <linux/of_platform.h>
+ #include <linux/pm_runtime.h>
+ #include <linux/pm_domain.h>
+ #include <linux/pm_clock.h>
+@@ -5513,6 +5514,14 @@ static int camss_probe(struct platform_device *pdev)
+ 	if (!camss)
+ 		return -ENOMEM;
+ 
++	/*
++	 * The CSI2 PHYs of the PHY API are child nodes of the CAMSS node: create
++	 * their devices so that devm_phy_get_by_of_node() can find a provider.
++	 */
++	ret = devm_of_platform_populate(dev);
++	if (ret)
++		return ret;
++
+ 	camss->res = of_device_get_match_data(dev);
+ 
+ 	atomic_set(&camss->ref_count, 0);
+@@ -6002,3 +6011,5 @@ module_platform_driver(qcom_camss_driver);
+ MODULE_DESCRIPTION("Qualcomm Camera Subsystem driver");
+ MODULE_AUTHOR("Todor Tomov <todor.tomov@linaro.org>");
+ MODULE_LICENSE("GPL v2");
++/* The CSI2 PHY driver must be there before the populated PHYs are looked up. */
++MODULE_SOFTDEP("pre: phy-qcom-mipi-csi2");
+-- 
+2.56.0
+
