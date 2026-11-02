@@ -1,6 +1,6 @@
 # Pile 7.4 du SP12 — ordre d'application
 
-Sur `v7.4-rc1` (6628e7d4c6, 01/11/2026), `0001-0016` dans l'ordre (`git am`).
+Sur `v7.4-rc1` (6628e7d4c6, 01/11/2026), `0001-0015` dans l'ordre (`git am`).
 Arbre de travail : `/data/linux-7.4` (worktree de `/data/linux-7.3`, branche `sp12-74`).
 
 Préparée sur linus/master `cbbddb6b08` (31/10) pendant la fenêtre de fusion, puis
@@ -17,24 +17,19 @@ de la fin de fenêtre ne touchent aucun fichier de la pile.
 | `0013` pm8941-pwrkey KEY_WAKEUP | 7.3 `0011` | |
 | `0014` qmp-pcie : réessai puis report | 7.3 `0014` | voir `systeme/PCIE-PHY-INTERMITTENT.md` |
 | `0015` revert `0003` | nouveau | camss en mode PHY numérote les voies à partir de 1 |
-| `0016` camss : peupler les PHY CSI2 | nouveau, 02/11 | voir ci-dessous |
+| ~~`0016`~~ camss : peupler les PHY CSI2 | retiré le 02/11 | voir ci-dessous |
 
-**0016 — premier démarrage 7.4-rc1 sans caméras.** Dans **notre** DTB, les PHY CSI2 sont des
-nœuds enfants du nœud CAMSS, et ni camss ni le cœur OF ne créent leurs périphériques : `devm_phy_get_by_of_node()` ne trouve jamais de fournisseur, d'où
-« csiphy 0 init fail » en boucle et aucun `/dev/media`. Notre rétroportage 7.3 contenait
-le `devm_of_platform_populate()` ; l'amont 7.4 et next-20261030 non. Il faut aussi
-`MODULE_SOFTDEP("pre: phy-qcom-mipi-csi2")` : sans lui, udev charge le module PHY en
-parallèle, camss se reporte entre-temps, défait le peuplement, et rien ne relance sa sonde.
-Vérifié le 02/11 : deux caméras listées par libcamera, images nettes (avant 1920×1092,
-arrière 4216×3136).
-
-**Ce n’est PAS un défaut de l’amont (vérifié le 02/11 sur v7.4-rc1 pur) :** le binding
-`qcom,x1e80100-camss.yaml` se termine par `additionalProperties: false` et n’admet aucun
-enfant `phy@` ; `qcom,x1e80100-csi2-phy.yaml` décrit le PHY comme un nœud autonome
-(`phy@ace4000`), donc frère de camss sous `soc@0`, peuplé par le simple-bus. Le placement
-en enfants vient de notre rétroportage 7.3 (`patches/7.3/0010`, ancienne version de la
-série). Le `hamoa.dtsi` de la 7.4-rc1 n’a même pas de nœud camss. Bonne correction :
-sortir les PHY sous `soc@0` dans `dts/faire-dtb-74.js`, puis retirer 0016. Ne pas envoyer.
+**0016 — retiré le 02/11, remplacé par une correction du DTB.** Au premier démarrage
+7.4-rc1, aucune caméra (« csiphy 0 init fail » en boucle) : dans le DTB de juin, les PHY CSI2
+étaient des nœuds **enfants** de camss (ancienne version de la série de B. O'Donoghue, que
+notre rétroportage 7.3 `0010` complétait par un `devm_of_platform_populate()`). Le 0016
+réintroduisait ce peuplement (+ `MODULE_SOFTDEP`). Ce n'était **pas** un défaut de l'amont
+(vérifié sur v7.4-rc1 pur) : `qcom,x1e80100-camss.yaml` a `additionalProperties: false` et
+`qcom,x1e80100-csi2-phy.yaml` décrit un nœud autonome. `dts/faire-dtb-74.js` remonte donc
+les deux PHY sous `soc@0` (copie octet pour octet, `phandle` compris, `__symbols__` mis à
+jour), où le simple-bus les peuple, et camss redevient celui de l'amont. Le 0016 reste dans
+l'étiquette `sp12-74-avec-0016` de `/data/linux-7.4` ; module et DTB précédents sauvegardés
+en `*.avec-0016-20261102` et `/boot/sp12-el2-cam-74.dtb.phy-enfants-20261102`.
 
 Sortis de la pile (en mainline 7.4) : 7.3 `0012` pwrseq « power off WLAN at probe »
 (dbd674ccf3) et `0013` PDC Purwa (086eac130a, le DTB déclare bien `qcom,x1p42100-pdc`).

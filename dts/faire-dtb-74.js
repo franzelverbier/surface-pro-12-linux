@@ -10,6 +10,11 @@
 //      PCIe intermittente, voir systeme/PCIE-PHY-INTERMITTENT.md).
 //   2. Caméras : le pilote phy-qcom-mipi-csi2 et camss en mode PHY (7.4) numérotent les voies
 //      data-lanes à partir de 1 ; le DTB de juin les numérotait à partir de 0.
+//   3. PHY CSI2 (02/11) : le DTB de juin les plaçait en nœuds ENFANTS de camss (ancienne version
+//      de la série de B. O'Donoghue, qui peuplait ces enfants). Le binding amont 7.4 interdit ces
+//      enfants (qcom,x1e80100-camss.yaml : additionalProperties: false) et décrit le PHY comme un
+//      nœud autonome : on les remonte sous soc@0, où le simple-bus les peuple. camss a « ranges; »
+//      et les mêmes #address-cells/#size-cells que soc@0 : les reg restent valables.
 //
 // Modifie le binaire avec fdtput (pas d'aller-retour dtc), phandles lus dans __symbols__.
 // Usage : node faire-dtb-74.js [source.dtb] [sortie.dtb]
@@ -21,6 +26,7 @@ const SOURCE = process.argv[2] || '/boot/sp12-el2-cam.dtb';
 const SORTIE = process.argv[3] || 'sp12-el2-cam-74.dtb';
 const TCSR = '/soc@0/clock-controller@1fc0000';
 const ISP = '/soc@0/isp@acb7000';
+const PHY = ['phy@ace4000', 'phy@acec000'];
 
 const fdtget = (...a) => execFileSync('fdtget', a, { encoding: 'utf8' }).trim();
 const fdtput = (...a) => execFileSync('fdtput', a);
@@ -52,4 +58,27 @@ for (const [noeud, voies] of Object.entries(VOIES)) {
   if (avant.length !== voies.length) throw new Error(`${noeud} : ${avant.length} voies dans la source, ${voies.length} attendues`);
   fdtput('-t', 'u', SORTIE, noeud, 'data-lanes', ...voies.map(String));
 }
-console.log(`${SORTIE} : ${Object.keys(QREF).length} alimentations QREF, ${Object.keys(VOIES).length} data-lanes renumérotés`);
+// fdtput ne déplace pas : copie récursive (octets bruts, phandle compris) puis suppression.
+const liste = (n, opt) => fdtget(opt, SORTIE, n).split('\n').filter(Boolean);
+const copier = (de, vers) => {
+  fdtput('-c', SORTIE, vers);
+  for (const prop of liste(de, '-p')) {
+    const octets = fdtget('-t', 'bx', SORTIE, de, prop).split(/\s+/).filter(Boolean);
+    fdtput('-t', 'bx', SORTIE, vers, prop, ...octets);
+  }
+  for (const enfant of liste(de, '-l')) copier(`${de}/${enfant}`, `${vers}/${enfant}`);
+};
+for (const phy of PHY) {
+  if (liste('/soc@0', '-l').includes(phy)) throw new Error(`/soc@0/${phy} existe déjà`);
+  copier(`${ISP}/${phy}`, `/soc@0/${phy}`);
+  fdtput('-r', SORTIE, `${ISP}/${phy}`);
+}
+let etiquettes = 0;
+for (const etiquette of liste('/__symbols__', '-p')) {
+  const chemin = fdtget('-t', 's', SORTIE, '/__symbols__', etiquette);
+  const phy = PHY.find(x => chemin === `${ISP}/${x}` || chemin.startsWith(`${ISP}/${x}/`));
+  if (!phy) continue;
+  fdtput('-t', 's', SORTIE, '/__symbols__', etiquette, chemin.replace(`${ISP}/`, '/soc@0/'));
+  etiquettes++;
+}
+console.log(`${SORTIE} : ${Object.keys(QREF).length} alimentations QREF, ${Object.keys(VOIES).length} data-lanes renumérotés, ${PHY.length} PHY remontés sous soc@0 (${etiquettes} étiquettes)`);
