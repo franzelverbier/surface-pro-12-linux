@@ -7,6 +7,8 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+# 20/11/2026 : au réveil, le minuteur part avant le Wi-Fi — attendre github.com jusqu’à 2 min.
+ExecStartPre=-/usr/bin/node /usr/local/lib/sp12/sp12-attendre-reseau.js 120 github.com:443
 ExecStart=/usr/bin/node /usr/local/lib/sp12/sp12-maj-box64.js
 Nice=19
 IOSchedulingClass=idle
