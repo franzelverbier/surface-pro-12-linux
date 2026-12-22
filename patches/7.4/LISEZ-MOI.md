@@ -1,6 +1,13 @@
 # Pile 7.4 du SP12 — ordre d'application
 
-Sur `v7.4-rc1` (6628e7d4c6, 01/11/2026), `0001-0016` dans l'ordre (`git am`).
+**État au 22/12/2026 : sur `v7.4` finale (87b69755cf, 20/12/2026), `0001-0017` dans l'ordre
+(`git am`).** Défaut GRUB = `essai-74` ; `essai-74rc6` puis `essai-74rc1` en repli.
+`0001-0016` rebasés sur rc6 (08/12) puis sur v7.4 (21/12) sans conflit ; seul le contexte du
+`0012` change (`devm_kzalloc_obj` dans ov13858.c, réexporté le 22/12). Contrôlé : les 17
+fichiers appliqués sur v7.4 redonnent `sp12-74` à l'octet. Étiquettes dans `/data/linux-7.4` : `sp12-74-rc1`, `sp12-74-rc6`,
+`sp12-74-final-16` (v7.4 sans le `0017`).
+
+À l'origine : sur `v7.4-rc1` (6628e7d4c6, 01/11/2026).
 Arbre de travail : `/data/linux-7.4` (worktree de `/data/linux-7.3`, branche `sp12-74`).
 
 Préparée sur linus/master `cbbddb6b08` (31/10) pendant la fenêtre de fusion, puis
@@ -17,7 +24,15 @@ de la fin de fenêtre ne touchent aucun fichier de la pile.
 | `0013` pm8941-pwrkey KEY_WAKEUP | 7.3 `0011` | |
 | `0014` qmp-pcie : réessai puis report | 7.3 `0014` | voir `systeme/PCIE-PHY-INTERMITTENT.md` |
 | `0015` revert `0003` | nouveau | camss en mode PHY numérote les voies à partir de 1 |
-| ~~`0016`~~ camss : peupler les PHY CSI2 | retiré le 02/11 | voir ci-dessous |
+| `0016` camss : peupler les PHY CSI2 | nouveau | retiré puis rétabli le 02/11, voir ci-dessous |
+| `0017` SMMU-500 TLBIVAL | amont 7.5, e1fc47d7e665 | repris le 22/12 ; à retirer au passage à 7.5 |
+
+**0017** — sur les SMMU-500 de Qualcomm (`qcom,x1e80100-smmu-500` compris, le compatible de
+notre DTB), l'invalidation d'une plage ne vide que sa première page : un périphérique peut
+encore accéder à de la mémoire libérée. Piste, **non prouvée**, pour les gels sans trace ;
+comptage des gels à reprendre depuis le 22/12 (sous rc6 : un gel dur et une veille sans
+retour, le 14/12). Le vote de bande passante du SMMU GPU (fc543b428340, 7.5 aussi) attend :
+il demande une propriété `interconnects` absente du DTB.
 
 **⚠️ 02/11, 18 h 30 — ÉCHEC, 0016 RÉTABLI.** Le DTB à PHY sous `soc@0` donne un **écran noir
 juste après le bandeau de slbounce**, deux fois de suite, sans rien au journal ni dans
@@ -53,9 +68,9 @@ du PCIe4, piste de la panne PHY Wi-Fi) et voies `data-lanes` renumérotées à p
 ## Construction
 
 ```
-make LOCALVERSION= olddefconfig      # .config de départ : celui de 7.3-rc7
+make LOCALVERSION= olddefconfig      # .config : kernel/config-7.4.0-mainline-el2 (BT_RFCOMM_TTY=y)
 nice -n 19 make -j3 LOCALVERSION= Image modules
 ```
-`kernelrelease` = `7.4.0-rc1-mainline`. Installation : `/boot/Image-7.4rc1-el2`,
-`/lib/modules/7.4.0-rc1-mainline` (`INSTALL_MOD_STRIP=1`), `/boot/initramfs-7.4rc1.img`.
-Entrée GRUB `essai-74rc1` (n° 5), le défaut reste `mainline-73rc7`.
+`kernelrelease` = `7.4.0-mainline`. Installation : `/boot/Image-7.4-el2`,
+`/lib/modules/7.4.0-mainline` (`INSTALL_MOD_STRIP=1`), `/boot/initramfs-7.4.img`.
+Entrée GRUB `essai-74` (7ᵉ ligne du menu), défaut depuis le 22/12/2026.

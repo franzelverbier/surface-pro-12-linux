@@ -1,7 +1,7 @@
-From ecebb048573045b7487484607615294b03eaa728 Mon Sep 17 00:00:00 2001
+From ae57016840a16b9cdf9b4d413b46f98077976445 Mon Sep 17 00:00:00 2001
 From: franzelverbier <info@humanlearning.ch>
 Date: Sun, 1 Nov 2026 09:18:01 +0100
-Subject: [PATCH 12/15] media: qcom: camss: X1P42100 resources and SP12 sensor
+Subject: [PATCH 12/17] media: qcom: camss: X1P42100 resources and SP12 sensor
  fixes on top of the 7.4 PHY API
 
 What remains of the Surface Pro 12 camera series (22fa626206, backported from
@@ -34,7 +34,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  6 files changed, 631 insertions(+), 506 deletions(-)
 
 diff --git a/drivers/media/i2c/ov02c10.c b/drivers/media/i2c/ov02c10.c
-index 8ffe0a07ef..24ee8a9ff6 100644
+index 296f09860dc5..f9b75a02dffa 100644
 --- a/drivers/media/i2c/ov02c10.c
 +++ b/drivers/media/i2c/ov02c10.c
 @@ -34,6 +34,7 @@
@@ -105,7 +105,7 @@ index 8ffe0a07ef..24ee8a9ff6 100644
  	.disable_streams = ov02c10_disable_streams,
  };
 diff --git a/drivers/media/i2c/ov13858.c b/drivers/media/i2c/ov13858.c
-index 5a49fa0ec0..433b116d4b 100644
+index f3f12e8f00de..ef52fab2a847 100644
 --- a/drivers/media/i2c/ov13858.c
 +++ b/drivers/media/i2c/ov13858.c
 @@ -3,23 +3,28 @@
@@ -1396,7 +1396,7 @@ index 5a49fa0ec0..433b116d4b 100644
 -	int ret;
 +	int i, ret;
  
- 	ov13858 = devm_kzalloc(&client->dev, sizeof(*ov13858), GFP_KERNEL);
+ 	ov13858 = devm_kzalloc_obj(&client->dev, *ov13858);
  	if (!ov13858)
 @@ -1718,13 +1670,13 @@ static int ov13858_probe(struct i2c_client *client)
  
@@ -1543,7 +1543,7 @@ index 5a49fa0ec0..433b116d4b 100644
  	.probe = ov13858_probe,
  	.remove = ov13858_remove,
 diff --git a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
-index dac8d2ecf7..56361fee0c 100644
+index 638f77263d76..557558b0b6d9 100644
 --- a/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
 +++ b/drivers/media/platform/qcom/camss/camss-csiphy-3ph-1-0.c
 @@ -1141,6 +1141,7 @@ static bool csiphy_is_gen2(u32 version)
@@ -1563,7 +1563,7 @@ index dac8d2ecf7..56361fee0c 100644
  		regs->lane_array_size = ARRAY_SIZE(lane_regs_x1e80100);
  		regs->offset = 0x1000;
 diff --git a/drivers/media/platform/qcom/camss/camss-vfe.c b/drivers/media/platform/qcom/camss/camss-vfe.c
-index 2680a99147..c401d4d236 100644
+index ad09593f5802..dca6e2c5dc46 100644
 --- a/drivers/media/platform/qcom/camss/camss-vfe.c
 +++ b/drivers/media/platform/qcom/camss/camss-vfe.c
 @@ -354,6 +354,7 @@ static u32 vfe_src_pad_code(struct vfe_line *line, u32 sink_code,
@@ -1574,7 +1574,7 @@ index 2680a99147..c401d4d236 100644
  		switch (sink_code) {
  		case MEDIA_BUS_FMT_YUYV8_1X16:
  		{
-@@ -2014,6 +2015,7 @@ static int vfe_bpl_align_rdi(struct vfe_device *vfe)
+@@ -2011,6 +2012,7 @@ static int vfe_bpl_align_rdi(struct vfe_device *vfe)
  	case CAMSS_8650:
  	case CAMSS_8775P:
  	case CAMSS_X1E80100:
@@ -1583,7 +1583,7 @@ index 2680a99147..c401d4d236 100644
  		break;
  	default:
 diff --git a/drivers/media/platform/qcom/camss/camss.c b/drivers/media/platform/qcom/camss/camss.c
-index c54185c93a..37aa1c08e0 100644
+index f8e5cf9f3ff0..57594505836d 100644
 --- a/drivers/media/platform/qcom/camss/camss.c
 +++ b/drivers/media/platform/qcom/camss/camss.c
 @@ -4452,6 +4452,96 @@ static const struct resources_wrapper csid_wrapper_res_x1e80100 = {
@@ -1683,7 +1683,7 @@ index c54185c93a..37aa1c08e0 100644
  /*
   * camss_add_clock_margin - Add margin to clock frequency rate
   * @rate: Clock frequency rate
-@@ -5809,6 +5899,19 @@ static const struct camss_resources x1e80100_resources = {
+@@ -5805,6 +5895,19 @@ static const struct camss_resources x1e80100_resources = {
  	.vfe_num = ARRAY_SIZE(vfe_res_x1e80100),
  };
  
@@ -1703,7 +1703,7 @@ index c54185c93a..37aa1c08e0 100644
  static const struct of_device_id camss_dt_match[] = {
  	{ .compatible = "qcom,msm8916-camss", .data = &msm8916_resources },
  	{ .compatible = "qcom,msm8939-camss", .data = &msm8939_resources },
-@@ -5828,6 +5931,7 @@ static const struct of_device_id camss_dt_match[] = {
+@@ -5824,6 +5927,7 @@ static const struct of_device_id camss_dt_match[] = {
  	{ .compatible = "qcom,sm8550-camss", .data = &sm8550_resources },
  	{ .compatible = "qcom,sm8650-camss", .data = &sm8650_resources },
  	{ .compatible = "qcom,x1e80100-camss", .data = &x1e80100_resources },
@@ -1712,7 +1712,7 @@ index c54185c93a..37aa1c08e0 100644
  	{ }
  };
 diff --git a/drivers/media/platform/qcom/camss/camss.h b/drivers/media/platform/qcom/camss/camss.h
-index 7dc2fd9f03..5230502952 100644
+index 7dc2fd9f03e0..523050295209 100644
 --- a/drivers/media/platform/qcom/camss/camss.h
 +++ b/drivers/media/platform/qcom/camss/camss.h
 @@ -97,6 +97,7 @@ enum camss_version {
@@ -1724,5 +1724,5 @@ index 7dc2fd9f03..5230502952 100644
  
  enum icc_count {
 -- 
-2.56.0
+2.56.1
 
